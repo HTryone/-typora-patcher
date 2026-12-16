@@ -4,6 +4,7 @@ package system
 
 import (
 	"fmt"
+	"strings"
 	"syscall"
 	"unsafe"
 )
@@ -39,9 +40,35 @@ func IsElevated() bool {
 	return elevated != 0
 }
 
+type UserIdentity struct {
+	SID     string
+	Profile string
+}
+
+func CurrentUserIdentity() (UserIdentity, error) {
+	token, err := syscall.OpenCurrentProcessToken()
+	if err != nil {
+		return UserIdentity{}, err
+	}
+	defer token.Close()
+	user, err := token.GetTokenUser()
+	if err != nil {
+		return UserIdentity{}, err
+	}
+	sid, err := user.User.Sid.String()
+	if err != nil {
+		return UserIdentity{}, err
+	}
+	profile, err := token.GetUserProfileDirectory()
+	if err != nil {
+		return UserIdentity{}, err
+	}
+	return UserIdentity{SID: sid, Profile: profile}, nil
+}
+
 // RelaunchElevated 以管理员身份重启自己，成功启动后调用方应直接退出。
-// 传 noElevate 标记防止提权后的进程再次尝试提权。
-func RelaunchElevated() error {
+// 传 noElevate 标记防止提权后的进程再次尝试提权，并保留提权前的用户身份。
+func RelaunchElevated(identity UserIdentity) error {
 	exe, err := osExecutable()
 	if err != nil {
 		return err
@@ -49,11 +76,15 @@ func RelaunchElevated() error {
 	args := osArgs()
 	filtered := args[:0:0]
 	for _, a := range args {
-		if a != "--no-elevate" {
+		if a != "--no-elevate" && a != "--user-sid" && a != "--user-profile" &&
+			!strings.HasPrefix(a, "--user-sid=") && !strings.HasPrefix(a, "--user-profile=") {
 			filtered = append(filtered, a)
 		}
 	}
 	filtered = append(filtered, "--no-elevate")
+	if identity.SID != "" && identity.Profile != "" {
+		filtered = append(filtered, "--user-sid", identity.SID, "--user-profile", identity.Profile)
+	}
 	cmdline := quoteArgs(append([]string{exe}, filtered...))
 
 	verb := utf16Ptr("runas")

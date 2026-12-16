@@ -45,6 +45,8 @@ func main() {
 		flagNoElev   = flag.Bool("no-elevate", false, "不自动提权")
 		flagNoColor  = flag.Bool("no-color", false, "关闭彩色输出")
 		flagCLI      = flag.Bool("cli", false, "用控制台菜单（默认是图形界面）")
+		flagUserSID  = flag.String("user-sid", "", "提权前的用户 SID（内部参数）")
+		flagUserProf = flag.String("user-profile", "", "提权前的用户配置目录（内部参数）")
 	)
 	flag.Usage = usage
 	flag.Parse()
@@ -56,7 +58,11 @@ func main() {
 	}
 
 	if !*flagNoElev && !system.IsElevated() {
-		if err := system.RelaunchElevated(); err != nil {
+		identity, err := system.CurrentUserIdentity()
+		if err == nil {
+			err = system.RelaunchElevated(identity)
+		}
+		if err != nil {
 			if *flagCLI || *flagStatus || *flagActivate || *flagRollback {
 				console.Fail(err.Error())
 				console.Pause()
@@ -70,6 +76,10 @@ func main() {
 		}
 		return
 	}
+	if err := system.UseUserHive(*flagUserSID, *flagUserProf); err != nil {
+		console.Warn("用户注册表重定向失败：" + err.Error())
+	}
+	defer system.CloseCurrentUserHive()
 
 	cache := patcher.LoadCache()
 

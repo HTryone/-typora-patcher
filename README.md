@@ -4,9 +4,9 @@
   <img src="typoraGO/assets/typoratool-logo.png" width="96" alt="typoratool"/>
 </p>
 
-> ⭐ **v1.0.6 更新**：修掉**绿色版换电脑后显示「未激活 + 15 天试用」**（指纹竞态）；绿色版启动入口换成**编译版 `START-Typora.exe`**（不依赖 PowerShell，快捷方式被删或文件夹挪位置会自动补建）；绿色版启动器会自动清理他机残留的旧试用数据，**首次启动强制清一遍**（他机残留的旧试用数据/缓存不会顶掉激活态）。**新增第三个发行物 `typoratool.exe`**（图形界面激活工具，单独发布，见下）。**全部在 [Releases](https://github.com/HTryone/-typora-patcher/releases) 下载。**
+> ⭐ **v1.0.7 更新**：修复 Go 版 `typoratool.exe` 在 `HKCU\Software\Typora` 不存在时激活失败（错误码 2）的问题；修复 UAC 提权切换到 Administrator 后把授权写到错误用户配置的问题。**全部在 [Releases](https://github.com/HTryone/-typora-patcher/releases) 下载。**
 >
-> 📌 **基于的软件版本**：本版绿色版内置 **Typora 1.14.10**（Windows x64）并已打好补丁；脚本版不绑定版本，官网下载的 Typora 均可（自 1.14.10 实测）。「v1.0.6」是本工具的发行号，不是 Typora 的版本号。
+> 📌 **基于的软件版本**：本版绿色版内置 **Typora 1.14.17**（Windows x64）并已打好补丁；脚本版不绑定版本，官网下载的 Typora 均可（自 1.14.17 实测）。「v1.0.7」是本工具的发行号，不是 Typora 的版本号。
 
 ## 三个发行物怎么选
 
@@ -16,11 +16,11 @@
 | **适合谁** | 自己装了官网 Typora、想最省事 | 所有人（尤其小白） | 想自己动手 / 对绿色版有顾虑 |
 | **使用方式** | 双击 exe → UAC「是」→ 点「一键激活」，**机器码邮箱全自动，什么都不用填** | 解压 → 双击 `START-Typora.exe` → 完成 | 装 Node.js 和 Typora → 跑 `start.bat` → 按提示输入 |
 | **需要 Node.js** | ❌ 不需要 | ❌ 不需要 | ✅ 需要 |
-| **需要 Typora 安装包** | 自备（已装好的 Typora） | ❌ 内置完整 Typora **1.14.10** | 自备（官网下载任意版本） |
+| **需要 Typora 安装包** | 自备（已装好的 Typora） | ❌ 内置完整 Typora **1.14.17** | 自备（官网下载任意版本） |
 | **文件体积** | 2.9 MB | 压缩包约 94 MB（解压约 390 MB） | 源码在维护者本地（script-release\），不再提供 |
 | **回滚** | 点「回滚还原」按钮 | `SETUP.bat` 选 3 + 重装官方版 | 重跑脚本按 Y |
 
-**推荐**：已装 Typora 的用 `typoratool-v1.0.6.exe`（最省事）；想连软件一起免安装的用绿色版。
+**推荐**：已装 Typora 的用 `typoratool-v1.0.7.exe`（最省事）；想连软件一起免安装的用绿色版。
 
 > `typoratool.exe` 源码在本仓库 [`typoraGO/`](typoraGO/README.md)（Go，注入逻辑与脚本版逐字节一致，真机验证过 `[L] pass`）。
 >
@@ -30,7 +30,7 @@
 
 ## ⚡ typoratool（单独发布，图形界面）
 
-**文件**：`typoratool-v1.0.6.exe`（**单独一个 exe，2.9 MB，不是压缩包**）
+**文件**：`typoratool-v1.0.7.exe`（**单独一个 exe，2.9 MB，不是压缩包**）
 
 > 源码在本仓库 [`typoraGO/`](typoraGO/README.md)（Go 重写，注入逻辑与脚本版逐字节一致，真机验证过 `[L] pass`）。
 
@@ -49,9 +49,9 @@
 
 ## 🟢 免安装绿色版
 
-**压缩包**：`Typora.Green.7z`（**发行版本 v1.0.6** · **内置 Typora 1.14.10**）
+**压缩包**：`Typora.Green.7z`（**发行版本 v1.0.7** · **内置 Typora 1.14.17**）
 
-> 两个版本号别混：`v1.0.6` 是本工具的发行版本，`Typora 1.14.10` 是被改造的 Typora 原生版本。
+> 两个版本号别混：`v1.0.7` 是本工具的发行版本，`Typora 1.14.17` 是被改造的 Typora 原生版本。
 > 解开包后，`使用说明.md` 与 `README-先看我.txt` 开头都标着这两项，可随时核对。
 
 ### 使用（就两步）
@@ -81,7 +81,7 @@
 
 > **脚本版不再打包发行**——源码已迁至仓库内 [`script-release/`](script-release/) 目录归类维护。想快速上手请用上面的 typoratool 或绿色版。
 
-> 脚本版**不绑定 Typora 版本**：任何官网版本都能打（v1.0.6 实测于 Typora 1.14.10）。
+> 脚本版**不绑定 Typora 版本**：任何官网版本都能打（v1.0.7 实测于 Typora 1.14.17）。
 
 ### 使用步骤（存档）
 
@@ -155,10 +155,10 @@ https://github.com/HTryone/-typora-patcher
 ## ❓ 常见问题
 
 **Q：激活后过几天又弹「试用期剩余 X 天」？**
-A：旧版脚本（v1.0.2 及更早）没拦截 Typora 自动更新，Typora 升级后补丁失效。**换 v1.0.6 绿色版**（推荐），或用 v1.0.6 脚本重跑一次。
+A：旧版脚本（v1.0.2 及更早）没拦截 Typora 自动更新，Typora 升级后补丁失效。**换 v1.0.7 绿色版**（推荐），或用当前脚本重跑一次。
 
 **Q：我怎么知道自己装的是哪个版本？**
-A：绿色版看解压目录里 `使用说明.md` 或 `README-先看我.txt` 开头标注的「发行版本：v1.0.6」；`typoratool.exe` 看文件名里的版本号。脚本版已不提供打包下载，用仓库源码跑的以 `git log` 为准。
+A：绿色版看解压目录里 `使用说明.md` 或 `README-先看我.txt` 开头标注的「发行版本：v1.0.7」；`typoratool.exe` 看文件名里的版本号。脚本版已不提供打包下载，用仓库源码跑的以 `git log` 为准。
 
 **Q：绿色版双击 `START-Typora.exe` 闪退，或桌面没出现图标？**
 A：确认解压完整（`app\resources` 子目录存在）；换个解压路径；检查杀毒软件是否拦截。若 exe 被杀软删了，把它加入白名单后重新解压；图标没建出来可以 `SETUP.bat` 选 1 手动建（启动器每次启动也会自动自检补建）。

@@ -5,6 +5,7 @@ package system
 
 import (
 	"fmt"
+	"path/filepath"
 	"syscall"
 	"unsafe"
 )
@@ -20,12 +21,92 @@ const (
 
 var (
 	procRegOpenKeyEx = advapi32.NewProc("RegOpenKeyExW")
+	procRegCreateKey = advapi32.NewProc("RegCreateKeyW")
 	procRegSetValue  = advapi32.NewProc("RegSetValueExW")
 	procRegQueryVal  = advapi32.NewProc("RegQueryValueExW")
 	procRegDeleteVal = advapi32.NewProc("RegDeleteValueW")
+	procRegDeleteKey = advapi32.NewProc("RegDeleteKeyW")
+	procRegLoadKey   = advapi32.NewProc("RegLoadKeyW")
+	procRegUnLoadKey = advapi32.NewProc("RegUnLoadKeyW")
 )
 
 var advapi32 = syscall.NewLazyDLL("advapi32.dll")
+
+var (
+	userHive       syscall.Handle
+	userHiveRoot   syscall.Handle
+	userHiveSubKey string
+)
+
+// UseUserHive 把 HKCU 操作重定向到指定用户的 NTUSER.DAT。
+// UAC 提权成内置 Administrator 后，进程自己的 HKCU 会指向另一个账号；
+// 激活值必须写回真正运行 Typora 的那个用户，不能写到提权账号下。
+func UseUserHive(sid, profile string) error {
+	if userHive != 0 {
+		return nil
+	}
+	if sid == "" || profile == "" {
+		return nil
+	}
+	h, err := regOpen(syscall.HKEY_USERS, sid, keyAllAccess)
+	if err == nil {
+		procRegCloseKey.Call(uintptr(h))
+		return nil
+	}
+	if sid != "" {
+		probe, probeErr := regOpen(syscall.HKEY_USERS, sid+`\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders`, keyRead)
+		if probeErr == nil {
+			procRegCloseKey.Call(uintptr(probe))
+			return nil
+		}
+	}
+	subKey := "TyporaTool_HKU_" + sid
+	ntuser := utf16Ptr(filepath.Join(profile, "NTUSER.DAT"))
+	for i := 0; i < 10; i++ {
+		name := subKey
+		if i > 0 {
+			name = subKey + "_" + fmt.Sprint(i)
+		}
+		r, _, _ := procRegLoadKey.Call(
+			uintptr(syscall.HKEY_USERS),
+			uintptr(unsafe.Pointer(utf16Ptr(name))),
+			uintptr(unsafe.Pointer(ntuser)),
+		)
+		if r == 0 {
+			userHive = syscall.HKEY_USERS
+			userHiveRoot = syscall.HKEY_USERS
+			userHiveSubKey = name
+			return nil
+		}
+		if r != 5 && r != 183 {
+			return fmt.Errorf("加载用户注册表配置单元失败：错误码 %d", r)
+		}
+	}
+	return fmt.Errorf("加载用户注册表配置单元失败：临时键名冲突")
+}
+
+// CloseCurrentUserHive 卸载 UseUserHive 加载的临时配置单元。
+func CloseCurrentUserHive() {
+	if userHive == 0 || userHiveRoot != syscall.HKEY_USERS {
+		return
+	}
+	procRegUnLoadKey.Call(uintptr(userHiveRoot), uintptr(unsafe.Pointer(utf16Ptr(userHiveSubKey))))
+}
+
+// currentUserRoot 返回当前配置对应的 HKCU 根键；普通启动直接用 HKCU。
+func currentUserRoot() syscall.Handle {
+	if userHive != 0 {
+		return userHive
+	}
+	return syscall.HKEY_CURRENT_USER
+}
+
+func currentUserSub(prefix string) string {
+	if userHive != 0 && userHiveRoot == syscall.HKEY_USERS {
+		return userHiveSubKey + `\` + prefix
+	}
+	return prefix
+}
 
 func regOpen(root syscall.Handle, sub string, access uint32) (syscall.Handle, error) {
 	var h syscall.Handle
@@ -42,9 +123,35 @@ func regOpen(root syscall.Handle, sub string, access uint32) (syscall.Handle, er
 	return h, nil
 }
 
+func regCreate(root syscall.Handle, sub string) (syscall.Handle, error) {
+	var h syscall.Handle
+	r, _, _ := procRegCreateKey.Call(
+		uintptr(root),
+		uintptr(unsafe.Pointer(utf16Ptr(sub))),
+		uintptr(unsafe.Pointer(&h)),
+	)
+	if r != 0 {
+		return 0, fmt.Errorf("创建注册表键失败（%s）：错误码 %d", sub, r)
+	}
+	return h, nil
+}
+
+func openUserKey(sub string, access uint32) (syscall.Handle, error) {
+	root := currentUserRoot()
+	h, err := regOpen(root, currentUserSub(sub), access)
+	if err == nil {
+		return h, nil
+	}
+	return regCreate(root, currentUserSub(sub))
+}
+
 // RegReadString 读取任意根键下的字符串值；值不存在时返回 ("", false)。
 // 用 KEY_READ 而非 KEY_ALL_ACCESS：非管理员进程对 HKLM 只有读权限。
 func RegReadString(root syscall.Handle, sub, name string) (string, bool) {
+	if root == syscall.HKEY_CURRENT_USER && userHive != 0 {
+		root = userHive
+		sub = currentUserSub(sub)
+	}
 	h, err := regOpen(root, sub, keyRead)
 	if err != nil {
 		return "", false
@@ -81,7 +188,7 @@ func RegReadString(root syscall.Handle, sub, name string) (string, bool) {
 
 // RegWriteString 在 HKCU 下写入字符串值（REG_SZ）。
 func RegWriteString(sub, name, value string) error {
-	h, err := regOpen(syscall.HKEY_CURRENT_USER, sub, keyAllAccess)
+	h, err := openUserKey(sub, keyAllAccess)
 	if err != nil {
 		return err
 	}
@@ -106,7 +213,7 @@ func RegWriteString(sub, name, value string) error {
 
 // RegDeleteValue 删除 HKCU 下的值；值不存在视为成功。
 func RegDeleteValue(sub, name string) error {
-	h, err := regOpen(syscall.HKEY_CURRENT_USER, sub, keyAllAccess)
+	h, err := regOpen(currentUserRoot(), currentUserSub(sub), keyAllAccess)
 	if err != nil {
 		return nil // 键都不存在，等价于已删除
 	}

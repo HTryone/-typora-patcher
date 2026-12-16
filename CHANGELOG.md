@@ -10,6 +10,23 @@
 
 ## [未发布]
 
+## [1.0.7] - 2026-12-16
+
+### 说明
+- **绿色版本次未改补丁逻辑**：`Typora.Green.7z` 沿用当前已打补丁的母本 `tmp\green-local\app\`（内置 Typora 1.14.17），重新同步包内说明为 v1.0.7 并重编 `START-Typora.exe` 后制作；最终发行包位于 `dist\Typora.Green.7z`。本机 `D:\Apps\Typora\` 不是绿色包的打包源。
+- **Go 工具发行物**：`dist\typoratool-v1.0.7.exe` 由 `typoraGO\` 源码重新编译；`dist\`、`typoraGO\*.exe` 与本地回归测试文件均不进 git。
+
+### 修复
+- **Go 版 `typoratool.exe` 注册表缺键激活失败**：`HKCU\Software\Typora` 不存在时，原流程直接打开该键，报「激活失败: 打开注册表键失败（Software\Typora）：错误码 2」。现在写入授权值前会自动补建注册表键，保持与脚本版 `reg add` 一致。
+- **UAC 提权后写入错误用户配置**：以内置 Administrator 确认提权时，进程 `HKCU` 会切换到 Administrator。现在提权前保存原登录用户 SID 与配置目录，提权后把注册表操作重定向回原用户，确保 `SLicense` / `IDate` 写入实际运行 Typora 的用户配置。
+
+### 新增
+- **注册表缺键写入回归测试**（`typoraGO/src/system/registry_test.go`）：验证键不存在时 `RegWriteString` 能创建并写回值。该文件按要求不纳入 git/Release，构建前本地执行。
+
+### 验证
+- `go build ./src`、`go test ./src/...` 通过。
+- 实机回滚为官方原版后，删除 `HKCU\Software\Typora` 键，再用修复后的 `typoratool.exe` 全新激活：注册表键被自动创建，`SLicense` / `IDate` 写入成功，Typora 正常启动，`--status` 显示已打补丁。
+
 ### 变更
 - **脚本版停止独立发行**（维护者决定）：`typora_crack.js` + `start.bat` + 依赖清单**迁至仓库内 `script-release/` 目录归类维护**，不再打包发行；Release 资产收敛为 `Typora.Green.7z` + `typoratool-vX.Y.Z.exe` 两个。后期维护重心：离线绿色版与 typoratool（Go 版）。文档口径同步：README「三个发行物」表、脚本版章节（存档化）、DOC/RELEASE.md 资产表与自查清单（三资产→两资产）、DOC/PACKAGING.md 命名表、DOC/BUILD-SCRIPT.md 顶部定位声明、DOC/TECHNICAL.md 顶部存档声明、AGENT.md 脚本版路径。
 

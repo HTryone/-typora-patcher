@@ -22,6 +22,7 @@
 | v1.0.4 | `d14f7d9` | 2026-10-23 | 拦截自动更新，根治次日授权失效 | 实测于 1.14.10 |
 | v1.0.5 | `3f02157` | 2026-10-23 | 新增免安装绿色版（指纹运行时匹配） | 绿色版内置 **1.14.10** |
 | v1.0.6 | `c9bf639` | 2026-10-24 | 修绿色版换机未激活；启动器改编译版 exe | 绿色版内置 **1.14.10** |
+| v1.0.7 | 以 `git rev-parse v1.0.7` 为准 | 2026-12-16 | 修 Go 工具注册表缺键与提权用户配置 | 绿色版内置 **1.14.17** |
 
 > v1.0.5 及更早的标签按当时规则打在「代码提交」上；自 v1.0.6 起统一打在**本版最后一次提交**上。
 
@@ -45,10 +46,22 @@
 | **快捷方式三态标记 + 自检自愈** | **v1.0.6** | 同上 + `SETUP.bat` | **图标被删/文件夹挪位置后不恢复** |
 | **脚本版包不附带 Typora 历史安装包** | **v1.0.5 起，v1.0.6 写入 SOP** | `DOC/BUILD-SCRIPT.md`、`.workbuddy/RELEASE.md` | **包体 260MB → 70MB；不重复分发官方版权物** |
 | **开发者文档 `DOC/`** | **v1.0.6** | `DOC/` | **别人能自己构建与排错** |
+| **Go 工具自动创建 Typora 注册表键** | **v1.0.7** | `typoraGO/src/system/registry.go` | `HKCU\Software\Typora` 不存在时激活报错误码 2 |
+| **UAC 提权保留原登录用户 HKCU** | **v1.0.7** | `typoraGO/src/system/elevate.go`、`registry.go`、`main.go` | 内置 Administrator 确认提权后授权写到错误用户 |
 
 ---
 
 ## 三、逐版改造明细
+
+### v1.0.7（2026-12-16）
+
+| # | 改造 | 文件 | 为什么必须改 |
+|---|---|---|---|
+| 1 | `RegWriteString` 缺键时自动创建 | `typoraGO/src/system/registry.go` | 新装/清理过注册表的机器没有 `HKCU\Software\Typora`，原实现只打开不创建，直接报错误码 2 |
+| 2 | 提权前保存用户 SID/配置目录，提权后重定向 HKCU | `typoraGO/src/system/elevate.go`、`registry.go`、`typoraGO/src/main.go` | UAC 用内置 Administrator 确认时，`HKCU` 指向 Administrator，授权值不会写回实际运行 Typora 的用户 |
+| 3 | 缺键写入回归测试 | `typoraGO/src/system/registry_test.go`（本地，被 `.gitignore` 忽略） | 防止再次引入「只打开不创建」的回归；按项目约定不作为 Release 资产 |
+
+**验证方式**：`go build ./src`、`go test ./src/...` 通过；实机删除 `HKCU\Software\Typora` 后全新激活，注册表键自动创建，`SLicense` / `IDate` 写入成功，`--status` 显示已打补丁。
 
 ### v1.0.6（2026-10-24）
 
