@@ -23,6 +23,7 @@
 | v1.0.5 | `3f02157` | 2026-10-23 | 新增免安装绿色版（指纹运行时匹配） | 绿色版内置 **1.14.10** |
 | v1.0.6 | `c9bf639` | 2026-10-24 | 修绿色版换机未激活；启动器改编译版 exe | 绿色版内置 **1.14.10** |
 | v1.0.7 | 以 `git rev-parse v1.0.7` 为准 | 2026-12-16 | 修 Go 工具注册表缺键与提权用户配置 | 绿色版内置 **1.14.17** |
+| v1.0.8 | 以 `git rev-parse v1.0.8` 为准 | 2026-12-30 | 绿色版内置 Typora 升级到 1.14.18（修复 Mermaid 渲染） | 绿色版内置 **1.14.18** |
 
 > v1.0.5 及更早的标签按当时规则打在「代码提交」上；自 v1.0.6 起统一打在**本版最后一次提交**上。
 
@@ -48,10 +49,22 @@
 | **开发者文档 `DOC/`** | **v1.0.6** | `DOC/` | **别人能自己构建与排错** |
 | **Go 工具自动创建 Typora 注册表键** | **v1.0.7** | `typoraGO/src/system/registry.go` | `HKCU\Software\Typora` 不存在时激活报错误码 2 |
 | **UAC 提权保留原登录用户 HKCU** | **v1.0.7** | `typoraGO/src/system/elevate.go`、`registry.go`、`main.go` | 内置 Administrator 确认提权后授权写到错误用户 |
+| **绿色版内置 Typora 升级到 1.14.18** | **v1.0.8** | `tmp\green-local\app\`（随 `Typora.Green.7z` 发行） | 1.14.17 Mermaid 渲染异常；官方 1.14.18 更新说明：Fix mermaid rendering |
 
 ---
 
 ## 三、逐版改造明细
+
+### v1.0.8（2026-12-30）
+
+| # | 改造 | 文件 | 为什么必须改 |
+|---|---|---|---|
+| 1 | 绿色版内置 Typora 由 1.14.17 升级到 1.14.18 | `tmp\green-local\app\` → `dist\1.0.8\Typora.Green.7z`（构建产物，不进 git） | 1.14.17 的 Mermaid 渲染异常（issue #6）；官方 1.14.18 更新说明只写了一条：Fix mermaid rendering. |
+| 2 | 包内说明与仓库版本标注同步为 v1.0.8 / 1.14.18 | `green-test\README-先看我.txt`、`green-test\使用说明.md`、`README.md`、`AGENT.md`、`DOC\COMPATIBILITY.md` | 避免包内还标 1.14.17、实际已是 1.14.18 |
+
+**验证方式**：官网 1.14.18 安装包 Authenticode 有效（SHA256 `459E34A1240010FB54D05CDC830778CC118C9A685132A13F3369C191BBECDF1E`）；隔离目录打补丁后启动日志 `[L] pass` 且 `typora version: 1.14.18`；1.14.18 实测 Mermaid 流程图/时序图渲染正常；新包 `7z t` 通过。
+
+**未改的东西**：注入模板、启动器源码、Go 工具源码均未改；`typoratool-v1.0.8.exe` 为打 tag 后重编的同源码二进制，仅嵌入的 VCS 元数据随 tag 变化。
 
 ### v1.0.7（2026-12-16）
 

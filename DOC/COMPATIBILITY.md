@@ -12,6 +12,8 @@
 | 1.13.7 | — | ✅ 长期验证稳定 |
 | 1.14.6 | — | ✅ 已验证 |
 | 1.14.10 | 42.2.0 | ✅ 已验证（需 v1.0.4 及以上脚本；v1.0.6 起绿色版内置此版） |
+| 1.14.17 | — | ⚠️ 曾作为 v1.0.7 绿色版内置版本；Mermaid 渲染存在异常（issue #6 用户反馈） |
+| 1.14.18 | — | ✅ 已验证（v1.0.8 绿色版内置；官方更新说明：Fix mermaid rendering） |
 
 > ⚠️ 激活前请关掉 Typora 的「自动检查更新」。官方安装包会覆盖安装目录，把 fuses 复原、注入代码换掉。v1.0.4 起注入模板自带更新拦截，但老版本包没有。
 
@@ -242,3 +244,21 @@ Typora/
 **4. 注入可行性** —— 用 `new vm.Script()` 只做**解析**校验，不落盘；再比对注入块的顶层标识符与原文件有无重名。
 
 **5. 实机判据** —— 一切以 `%APPDATA%\Typora\typora.log` 为准，别看「感觉正常」。关键顺序：`[machineCode]` 必须在许可校验**之前**（见第三节的反面例子）。
+
+---
+
+## 六、1.14.18 升级核查摘要（v1.0.8）
+
+核查对象：官网 Windows x64 安装包 `typora-setup-x64-1.14.18.exe`（`downloads.typora.io` / `downloads.typoraio.cn` 同版本）。
+
+| 项 | 结果 |
+|---|---|
+| 安装包 SHA256 | `459E34A1240010FB54D05CDC830778CC118C9A685132A13F3369C191BBECDF1E` |
+| 安装包签名 | Authenticode `Valid`；签署者 Qiyun (Shanghai) Technology Co., Ltd.；`FileVersion` / `ProductVersion` = `1.14.18` |
+| 版本标识 | 安装包内 `resources/package.json`：`version` = `1.14.18`，`releaseId` = `1df8b0e1` |
+| 官方更新说明 | 1.14.18 只有一条：`Fix mermaid rendering.`（https://typora.io/releases/windows） |
+| 补丁兼容 | 在隔离目录用 typoratool v1.0.7 打补丁后实际启动：`typora.log` 记录 `[L] pass`，随后 `typora version: 1.14.18` |
+| 相对 1.14.17 的文件变化 | `Typora.exe`、`resources\appsrc\window\frame.js`、`resources\window.html`、`resources\package.json` 及若干 Chromium / 原生 DLL 有变化；`lib.asar`、`node_modules.asar` 哈希一致 |
+| Mermaid 实测 | 含 `graph TD` 流程图与 `sequenceDiagram` 时序图的 Markdown 在 1.14.18 打开渲染正常；注意 1.14.17 对这两张基础图也能显示，issue #6 未附具体失败图表，未能复现其异常 |
+
+> 本次只做升级兼容验证（能打补丁、能通过本地授权校验、基础 Mermaid 图能渲染），没有重做 1.14.10 那样的完整逆向；Electron 具体版本未核对，表中留 `—`。

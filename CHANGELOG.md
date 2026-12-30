@@ -10,6 +10,30 @@
 
 ## [未发布]
 
+## [1.0.8] - 2026-12-30
+
+### 说明
+- **绿色版内置 Typora 由 1.14.17 升级到 1.14.18**（issue #6：反馈 1.14.17 对 Mermaid 渲染异常）。官方 1.14.18 更新说明只有一条：`Fix mermaid rendering.`。`Typora.Green.7z` 使用官网 Windows x64 安装包 `typora-setup-x64-1.14.18.exe` 重新构建。
+- **补丁模板、启动器源码、Go 工具源码均未改**。`typoratool-v1.0.8.exe` 是打 tag 后用同一份源码重编的二进制，仅嵌入的 VCS 元数据随 tag 变化。
+
+### 修复
+- **绿色版内置 Typora 1.14.17 的 Mermaid 渲染问题**：升级到官方 1.14.18。本机用含 `graph TD` 流程图与 `sequenceDiagram` 时序图的 Markdown 实测，1.14.18 渲染正常。如实说明：1.14.17 对这两张基础图也能渲染，issue #6 未附具体失败的图表，未能复现其异常；本次升级依据是官方 1.14.18 更新说明与 1.14.18 实机验证。
+
+### 验证
+- **官方安装包**：Authenticode 签名 `Valid`，签署者 Qiyun (Shanghai) Technology Co., Ltd.，`FileVersion` / `ProductVersion` 均为 `1.14.18`；SHA256 `459E34A1240010FB54D05CDC830778CC118C9A685132A13F3369C191BBECDF1E`。安装包内 `resources/package.json`：`version` = `1.14.18`，`releaseId` = `1df8b0e1`。
+- **补丁兼容**：在隔离目录用 `typoratool.exe`（v1.0.7，`TYPORATOOL_TEST=1` 不写真实注册表、不清真实 `%APPDATA%\Typora`）打补丁后实际启动一次：`%APPDATA%\Typora\typora.log` 在 `renewLicense` 之后出现 `[L] pass`，随后记录 `typora version: 1.14.18`。
+- **相对 1.14.17 的文件变化**：`Typora.exe`、`resources\appsrc\window\frame.js`、`resources\window.html`、`resources\package.json` 及若干 Chromium / 原生 DLL 有变化；`lib.asar`、`node_modules.asar` 哈希一致。
+- **发行包**：`dist\1.0.8\Typora.Green.7z`，98,671,603 字节，SHA256 `C4DA6E2EC669F952DAD2492C4260914F03E005F26C1245120C4C1C1620C7534B`；`7z t` 输出 `Everything is Ok`（97 folders / 420 files）。解压后核对：包根 4 个文件 + `app\`；`resources\app.bak\` 在；无 `app.asar` / `*.bak` 文件 / `unins000*` / `*.lnk`；`app\launch.dist.js` 19,924 字节且含注入标记，`app.bak\launch.dist.js` 为原始 1,383 字节。
+- **端到端**：把发行包解压到独立目录，直接运行解压出的 `START-Typora.exe`：桌面与包内快捷方式均指向该目录的 `app\Typora.exe`，首次运行标记写为 `done`；Typora 启动后日志为 `[L] pass` + `typora version: 1.14.18`。测试产生的快捷方式与首次运行标记已在测试后清理。
+
+### 变更
+- 包内 `README-先看我.txt`、`使用说明.md` 的发行版本改为 v1.0.8、内置 Typora 改为 1.14.18，并重写「本版更新」。
+- `START-Typora.exe` 按流程重编（源码未改，图标未变）。
+- 同步更新 `README.md`、`AGENT.md`、`DOC/VERSIONS.md`、`DOC/COMPATIBILITY.md` 的版本标注，并在 `DOC/COMPATIBILITY.md` 新增「1.14.18 升级核查摘要」。
+
+### 提交
+- 以 `git rev-parse v1.0.8` 为准。
+
 ## [1.0.7] - 2026-12-16
 
 ### 说明
